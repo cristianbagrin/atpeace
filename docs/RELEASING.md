@@ -7,7 +7,7 @@ npm run release -- patch  ->  git push  ->  GitHub Actions: check, then publish 
 `npm run release` turns `## Unreleased` in CHANGELOG.md into the new version and makes the commit
 "Release x.y.z". Pushing it to `main` starts `.github/workflows/release.yml`:
 
-1. lint, tests, `verify:package`, then `build:listed` (no `update_url`) and `build:chrome`;
+1. lint, tests, `verify:package`, then `build:listed` and `build:chrome`;
 2. addons.mozilla.org: submits the listed version with that version's CHANGELOG section as the version
    notes and `docs/store/reviewer-notes.txt` as the notes to reviewer (at most 3,000 characters);
 3. Chrome Web Store: uploads and publishes (`tools/cws-publish.mjs`, a service account; API v2);
@@ -26,10 +26,7 @@ Mozilla and Google still review each version; people get it after that, on their
 Each store is skipped while its secrets are missing. Chrome refuses an upload while an earlier version is
 in review: the run carries on, and Actions → Release → Run workflow, store = chrome, sends it later.
 
-## Copies installed from a file
+## Updates
 
-Versions up to 0.3.3 were signed unlisted and updated from `cristianbagrin/atpeaceupdates`. Its last entry
-points those copies at the 0.5.0 file on addons.mozilla.org, which has no `update_url`, so Firefox updates
-them from addons.mozilla.org from then on. Nothing new goes into `atpeaceupdates`. A file downloaded from
-addons.mozilla.org (`latest.xpi`) updates the same way. `tools/check-release-setup.mjs` (without
-`--mozilla-only`) and `tools/update-manifest.mjs` belong to the old route.
+Both stores update installed copies themselves; the manifest has no `update_url`. A file downloaded from
+addons.mozilla.org (`latest.xpi`) is updated from there too.

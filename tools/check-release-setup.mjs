@@ -1,27 +1,21 @@
 #!/usr/bin/env node
-// check-release-setup: finds the three release credentials in the repository secrets and checks they work,
+// check-release-setup: finds the Mozilla release credentials in the repository secrets and checks they work,
 // without signing anything or using up a version number.
 //
-//   node tools/check-release-setup.mjs            full check (release-check.yml): report, ask Mozilla, test the token
-//   node tools/check-release-setup.mjs --offline  only which credentials are present (release.yml, first step)
-//   node tools/check-release-setup.mjs --mozilla-only --export   only the Mozilla credentials (the listed release)
-//   node tools/check-release-setup.mjs --export   full check, then hand the credentials to the later steps of
-//                                                 release.yml as AMO_ISSUER, AMO_SECRET and UPDATES_TOKEN
+//   node tools/check-release-setup.mjs            report, and ask Mozilla (release-check.yml)
+//   node tools/check-release-setup.mjs --export   the same, then hand the credentials to the later steps of
+//                                                 release.yml as AMO_ISSUER and AMO_SECRET
 //
-// The credentials are a Mozilla JWT issuer, a Mozilla JWT secret and a GitHub token that can push to the
-// updates repo. Each can be its own secret (AMO_JWT_ISSUER, AMO_JWT_SECRET, UPDATES_REPO_TOKEN), or one
-// secret, MOZILLA_GITHUB, can hold all three (one per line, labels allowed). They are told apart by shape.
-// It never prints a secret, and masks every part of one in the Actions log.
+// The credentials are a Mozilla JWT issuer and a Mozilla JWT secret. Each can be its own secret
+// (AMO_JWT_ISSUER, AMO_JWT_SECRET), or one secret, MOZILLA_GITHUB, can hold both (one per line, labels
+// allowed). They are told apart by shape. It never prints a secret, and masks every part of one in the
+// Actions log (a GitHub token left in MOZILLA_GITHUB is recognised so it is masked too, but not used).
 // Exit code 0 when everything a release needs is in place.
 import { createHmac, randomUUID } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
-import { appendFileSync, mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { UPDATES_REPO, UPDATES_BRANCH } from './update-manifest.mjs';
+import { appendFileSync } from 'node:fs';
 
 /** The secret names the workflows pass in, named ones first: they win over MOZILLA_GITHUB. */
-export const SECRET_NAMES = ['AMO_JWT_ISSUER', 'AMO_JWT_SECRET', 'UPDATES_REPO_TOKEN', 'MOZILLA_GITHUB'];
+export const SECRET_NAMES = ['AMO_JWT_ISSUER', 'AMO_JWT_SECRET', 'MOZILLA_GITHUB'];
 
 /** What a single value looks like. Never returns the value itself. */
 export function kindOf(value) {
@@ -53,9 +47,9 @@ export function piecesOf(raw) {
   return pieces;
 }
 
-/** Picks the first issuer, secret and GitHub token found across the secrets, in SECRET_NAMES order. */
+/** Picks the first issuer and secret found across the secrets, in SECRET_NAMES order. */
 export function resolveCredentials(env) {
-  const found = { issuer: null, secret: null, token: null };
+  const found = { issuer: null, secret: null };
   const report = [];
   for (const name of SECRET_NAMES) {
     const pieces = piecesOf(env[name]);
@@ -63,7 +57,6 @@ export function resolveCredentials(env) {
     for (const p of pieces) {
       if (p.kind === 'mozilla-issuer' && !found.issuer) found.issuer = { value: p.value, from: name };
       if (p.kind === 'mozilla-secret' && !found.secret) found.secret = { value: p.value, from: name };
-      if (p.kind.startsWith('github-') && !found.token) found.token = { value: p.value, from: name };
     }
   }
   return { found, report };
@@ -91,32 +84,8 @@ async function checkMozilla(issuer, secret) {
   }
 }
 
-function checkGitHub(token) {
-  const dir = mkdtempSync(join(tmpdir(), 'updates-check-'));
-  const auth = Buffer.from(`x-access-token:${token}`).toString('base64');
-  const git = (args, cwd) => execFileSync('git', ['-c', `http.https://github.com/.extraheader=AUTHORIZATION: basic ${auth}`, ...args], { stdio: 'pipe', cwd });
-  try {
-    try {
-      git(['clone', '--depth', '1', '--branch', UPDATES_BRANCH, `https://github.com/${UPDATES_REPO}.git`, 'u'], dir);
-    } catch {
-      return { ok: false, detail: `cannot read ${UPDATES_REPO} (branch ${UPDATES_BRANCH})` };
-    }
-    try {
-      git(['push', '--dry-run', 'origin', `HEAD:${UPDATES_BRANCH}`], join(dir, 'u'));
-    } catch {
-      return { ok: false, detail: `can read ${UPDATES_REPO} but not push to it (needs Contents: Read and write, and must not have expired)` };
-    }
-    return { ok: true, detail: `can read and push to ${UPDATES_REPO}` };
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-}
-
 async function main(argv) {
-  const offline = argv.includes('--offline');
   const exporting = argv.includes('--export');
-  // The listed release (release.yml) needs only Mozilla's credentials, not the updates-repo token.
-  const mozillaOnly = argv.includes('--mozilla-only');
   const inActions = Boolean(process.env.GITHUB_ACTIONS);
 
   // GitHub masks a secret's whole value, not the parts of one that holds several. Mask each part.
@@ -128,22 +97,15 @@ async function main(argv) {
   lines.push('');
 
   let ok = true;
-  const missing = [!found.issuer && 'the Mozilla JWT issuer', !found.secret && 'the Mozilla JWT secret', !mozillaOnly && !found.token && 'a GitHub token for the updates repo'].filter(Boolean);
+  const missing = [!found.issuer && 'the Mozilla JWT issuer', !found.secret && 'the Mozilla JWT secret'].filter(Boolean);
   if (missing.length) {
     ok = false;
     lines.push(`- Missing: ${missing.join(', ')}. See docs/RELEASING.md, one-time setup.`);
   }
-  if (!offline) {
-    if (found.issuer && found.secret) {
-      const m = await checkMozilla(found.issuer.value, found.secret.value);
-      ok &&= m.ok;
-      lines.push(`- Mozilla credentials (from ${[...new Set([found.issuer.from, found.secret.from])].join(' and ')}): ${m.ok ? 'OK' : 'FAIL'}, ${m.detail}.`);
-    }
-    if (found.token && !mozillaOnly) {
-      const g = checkGitHub(found.token.value);
-      ok &&= g.ok;
-      lines.push(`- GitHub token (from ${found.token.from}): ${g.ok ? 'OK' : 'FAIL'}, ${g.detail}.`);
-    }
+  if (found.issuer && found.secret) {
+    const m = await checkMozilla(found.issuer.value, found.secret.value);
+    ok &&= m.ok;
+    lines.push(`- Mozilla credentials (from ${[...new Set([found.issuer.from, found.secret.from])].join(' and ')}): ${m.ok ? 'OK' : 'FAIL'}, ${m.detail}.`);
   }
   lines.push('', ok ? 'Everything a release needs is in place.' : 'Not ready to release.');
 
@@ -155,7 +117,7 @@ async function main(argv) {
   if (ok && exporting) {
     if (!process.env.GITHUB_ENV) throw new Error('--export only works inside GitHub Actions');
     // Every value matched a strict pattern (no newlines), so plain NAME=value lines are safe here.
-    appendFileSync(process.env.GITHUB_ENV, `AMO_ISSUER=${found.issuer.value}\nAMO_SECRET=${found.secret.value}\n${found.token && !mozillaOnly ? `UPDATES_TOKEN=${found.token.value}\n` : ''}`);
+    appendFileSync(process.env.GITHUB_ENV, `AMO_ISSUER=${found.issuer.value}\nAMO_SECRET=${found.secret.value}\n`);
   }
   process.exitCode = ok ? 0 : 1;
 }

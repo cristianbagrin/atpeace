@@ -94,7 +94,7 @@ npm run test:firefox   # the same ideas in real headless Firefox (Selenium + gec
 
 | script | does |
 |---|---|
-| `npm run lint` | `eslint .` and `web-ext lint --self-hosted` (0 errors, 0 warnings expected) |
+| `npm run lint` | `eslint .` and `web-ext lint` (0 errors, 0 warnings expected) |
 | `npm test` | unit tests in `tests/unit/` |
 | `npm run e2e` | Chromium end-to-end tests in `tests/e2e/`; screenshots land in `tests/e2e/artifacts/` (git-ignored) |
 | `npm run test:firefox` | downloads Firefox and geckodriver into `~/.cache/at-peace/` on the first run, then runs the specs in `tests/firefox/` |
@@ -102,7 +102,6 @@ npm run test:firefox   # the same ideas in real headless Firefox (Selenium + gec
 | `npm run start:firefox` | `web-ext run`: a throwaway Firefox profile with the extension loaded (`-- --firefox=/path/to/zen` for another browser) |
 | `npm run build` | `web-ext build`: `web-ext-artifacts/at-peace-<version>.zip` |
 | `npm run verify:package` | unzips the built package and checks that every file the manifest, pages and scripts refer to is inside, and that no dev files are |
-| `npm run sign` | `web-ext sign --channel=unlisted`, by hand (needs `WEB_EXT_API_KEY` and `WEB_EXT_API_SECRET`; see [docs/RELEASING.md](docs/RELEASING.md)) |
 | `npm run release -- patch` | cuts a version: checks, bumps the version, closes the CHANGELOG's "Unreleased", commits `Release x.y.z` (`minor`, `major`, `x.y.z`, `--dry-run` also work); then `git push` publishes it (the Release workflow signs and publishes) |
 
 The PNG icons are generated from `icons/icon.svg` with `node tools/make-icons.mjs`.
@@ -153,8 +152,9 @@ src/
 icons/                   icon.svg and generated PNGs
 tests/                   unit/, e2e/ (Chromium), firefox/ (real Firefox), helpers/ (wait.mjs, instrument.js)
 tools/                   yt-probe.mjs, check-selectors.mjs, make-icons.mjs, verify-package.mjs,
-                         release.mjs, update-manifest.mjs
-.github/workflows/       ci.yml (lint, tests, package check), release.yml (sign and publish a pushed "Release x.y.z" commit)
+                         release.mjs, build-listed.mjs, build-chrome.mjs, cws-publish.mjs,
+                         check-release-setup.mjs, amo-metadata.mjs
+.github/workflows/       ci.yml (lint, tests, package check), release.yml (send a new version to both stores), release-check.yml
 docs/                    PLAN.md (design), youtube-dom.md (selector research), selector-report.md,
                          VERIFY.md, PERFORMANCE.md, IDEAS.md, reviews/
 ```

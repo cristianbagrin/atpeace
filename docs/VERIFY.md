@@ -240,24 +240,11 @@ Shorts" and "Hide Subscribe on Shorts" there.
 - The `[At Peace]` lines from the console, if any (below).
 - Your Zen version (`about:support`, "Version") and whether you were signed in.
 
-## 11. Keeping it after the check (optional, 5 minutes)
+## 11. Keeping it after the check (optional, 1 minute)
 
-A temporary add-on disappears when Zen restarts. To keep At Peace, sign it once for yourself (free, unlisted,
-never published):
-
-1. Make an account at https://addons.mozilla.org/ and open https://addons.mozilla.org/developers/addon/api/key/
-   to create an API key and secret.
-2. In the project folder:
-
-   ```sh
-   npm install
-   export WEB_EXT_API_KEY=...         # the "JWT issuer"
-   export WEB_EXT_API_SECRET=...      # the "JWT secret"
-   npm run sign
-   ```
-
-3. When it finishes, drag the `.xpi` from `web-ext-artifacts/` onto a Zen window and accept the prompt.
-   Remove the temporary copy first (`about:debugging`, **Remove**) so there is only one At Peace.
+A temporary add-on disappears when Zen restarts. To keep At Peace, remove the temporary copy
+(`about:debugging`, **Remove**) and install it from https://addons.mozilla.org/firefox/addon/atpeace/.
+It updates itself from there.
 
 ## When something fails
 

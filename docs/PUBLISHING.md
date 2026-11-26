@@ -1,25 +1,18 @@
 # Publishing At Peace on addons.mozilla.org (AMO)
 
-The self-distributed route (docs/RELEASING.md) keeps working. This is the public, listed one: a page on
-addons.mozilla.org, "Add to Firefox" for everyone, updates delivered by Mozilla.
+At Peace is listed on addons.mozilla.org: a public page, "Add to Firefox" for everyone, updates delivered
+by Mozilla. Releases are sent automatically (docs/RELEASING.md); this page holds the listing text and the
+manual steps, for reference.
 
-## How the two routes fit together
-
-- Same add-on id (`at-peace@cristianbagrin`). Settings are kept when someone moves from one to the other.
-- A listed version must not carry `update_url`; `npm run build:listed` makes that package (the repo's
-  `manifest.json` is not changed, so the unlisted release flow is untouched).
-- A version number can only be used once per add-on, across both channels (Mozilla rejects a repeat as a
-  duplicate). 0.2.1 went out unlisted, so the first listed version is 0.2.2, bumped by hand in a commit that is
-  not named "Release x.y.z" so the unlisted workflow does not take the number. After that, one version per
-  channel: build the next number once and either release it unlisted (`npm run release`) or submit it listed.
-- Copies installed from the unlisted `.xpi` (up to 0.3.3) are moved to the AMO 0.5.0 file by the last entry
-  in `atpeaceupdates`; after that Mozilla updates them.
+- Add-on id `at-peace@cristianbagrin`.
+- A listed version must not carry `update_url` (the manifest has none; `npm run build:listed` refuses one).
+- A version number can only be used once per add-on (Mozilla rejects a repeat as a duplicate).
 
 ## Steps
 
 1. `npm run build:listed` writes `web-ext-artifacts/at-peace-<version>-listed.zip`.
-2. addons.mozilla.org/developers/ > **Submit a New Add-on** (or **Upload New Version** if the id already
-   exists there from the unlisted channel) > **On this site** (listed) > upload the zip.
+2. addons.mozilla.org/developers/ > the add-on > **Upload New Version** > **On this site** (listed) > upload
+   the zip.
 3. "Do you need to submit source code?" **No.** The package is plain, unminified JavaScript.
 4. Fill in the listing from the text below, add screenshots, set the licence and the privacy policy.
 5. Submit. Mozilla reviews it (hours to a couple of weeks for a first version). You get an email; once

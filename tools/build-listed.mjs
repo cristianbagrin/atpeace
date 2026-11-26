@@ -3,10 +3,9 @@
 //
 //   node tools/build-listed.mjs            writes web-ext-artifacts/at-peace-<version>-listed.zip
 //
-// It is the same extension as the self-distributed one, except that manifest.json has no `update_url`:
-// AMO refuses a listed version that carries one (it updates listed add-ons itself). Everything else is
-// copied untouched, with the same files left out as in web-ext-config.mjs. The result is checked with
-// plain `web-ext lint` (not --self-hosted), which is what AMO applies to a listed version.
+// manifest.json, icons/ and src/ are copied untouched, with the same files left out as in web-ext-config.mjs.
+// manifest.json must not carry `update_url`: AMO refuses a listed version that has one (it updates listed
+// add-ons itself), so the build stops if one comes back. The result is checked with `web-ext lint`.
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -18,7 +17,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SKIP = new Set([join(ROOT, 'src/background/sw-chrome.js'), join(ROOT, 'icons/icon.svg')]);
 
 const manifest = JSON.parse(await readFile(join(ROOT, 'manifest.json'), 'utf8'));
-delete manifest.browser_specific_settings?.gecko?.update_url;
+if (manifest.browser_specific_settings?.gecko?.update_url) throw new Error('manifest.json has an update_url; addons.mozilla.org refuses a listed version that carries one');
 
 const stage = await mkdtemp(join(tmpdir(), 'at-peace-listed-'));
 try {

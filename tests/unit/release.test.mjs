@@ -1,5 +1,5 @@
-// The release pipeline: tools/update-manifest.mjs (updates.json), tools/release.mjs (version bump, changelog,
-// commit and tag), and the guards around them (workflows, licence, manifest update_url).
+// The release pipeline: tools/release.mjs (version bump, changelog, commit and tag), tools/check-release-setup.mjs
+// (the Mozilla credentials), and the guards around them (workflows, licence, no update_url in the manifest).
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -7,120 +7,21 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ROOT } from './_load.mjs';
-import { UPDATE_URL, addRelease, compareVersions as compareUpdateVersions, formatManifest, normalizeSha256, xpiLink } from '../../tools/update-manifest.mjs';
 import { SECRET_NAMES, amoJwt, kindOf, piecesOf, resolveCredentials } from '../../tools/check-release-setup.mjs';
-import { findSignedFile, versionsUrl } from '../../tools/amo-signed-file.mjs';
 import { bumpVersion, changelogSection, compareVersions, formatDate, parseVersion, rewriteChangelog, setJsonVersion, unreleasedNotes } from '../../tools/release.mjs';
 
 const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');
-const ID = 'at-peace@cristianbagrin';
-const HASH_A = 'a'.repeat(64);
-const HASH_B = 'b'.repeat(64);
-const HASH_C = 'c'.repeat(64);
-const release = (version, sha256 = HASH_A) => ({ id: ID, version, link: xpiLink(version), sha256 });
-
-describe('update manifest (updates.json)', () => {
-  test('a first release makes the Firefox update manifest', () => {
-    const m = addRelease('', release('0.2.0', HASH_A));
-    assert.deepEqual(m, {
-      addons: {
-        [ID]: {
-          updates: [
-            {
-              version: '0.2.0',
-              update_link: 'https://raw.githubusercontent.com/cristianbagrin/atpeaceupdates/main/xpi/at-peace-0.2.0.xpi',
-              update_hash: `sha256:${HASH_A}`,
-            },
-          ],
-        },
-      },
-    });
-    for (const empty of [undefined, null, '  \n']) assert.deepEqual(addRelease(empty, release('0.2.0', HASH_A)), m);
-  });
-
-  test('older entries stay and the newest is last, whatever order they arrive in', () => {
-    let m = addRelease(null, release('0.10.0', HASH_C));
-    m = addRelease(m, release('0.2.0', HASH_A));
-    m = addRelease(JSON.stringify(m), release('0.9.1', HASH_B));
-    assert.deepEqual(m.addons[ID].updates.map((u) => u.version), ['0.2.0', '0.9.1', '0.10.0']);
-    assert.equal(m.addons[ID].updates[0].update_hash, `sha256:${HASH_A}`);
-  });
-
-  test('adding a version twice never duplicates it (the later one wins)', () => {
-    const once = addRelease(null, release('0.2.0', HASH_A));
-    assert.deepEqual(addRelease(once, release('0.2.0', HASH_A)), once);
-    const again = addRelease(once, release('0.2.0', HASH_B));
-    assert.equal(again.addons[ID].updates.length, 1);
-    assert.equal(again.addons[ID].updates[0].update_hash, `sha256:${HASH_B}`);
-  });
-
-  test('other add-ons and extra keys survive; the input is not changed', () => {
-    const input = { addons: { 'other@x': { updates: [{ version: '1.0.0', update_link: 'https://x/y.xpi' }], note: 'keep' } }, extra: 1 };
-    const frozen = structuredClone(input);
-    const out = addRelease(input, release('0.2.0'));
-    assert.deepEqual(input, frozen);
-    assert.equal(out.extra, 1);
-    assert.equal(out.addons['other@x'].note, 'keep');
-    assert.equal(out.addons['other@x'].updates.length, 1);
-    assert.equal(out.addons[ID].updates.length, 1);
-  });
-
-  test('sha256 is normalised; bad input is refused with a clear message', () => {
-    assert.equal(normalizeSha256(`SHA256:${'AB'.repeat(32)}`), 'ab'.repeat(32));
-    assert.equal(addRelease(null, { ...release('0.2.0'), sha256: ` ${'CD'.repeat(32)}\n` }).addons[ID].updates[0].update_hash, `sha256:${'cd'.repeat(32)}`);
-    assert.throws(() => addRelease(null, { ...release('0.2.0'), sha256: 'abc' }), /sha256 must be 64 hex digits/);
-    assert.throws(() => addRelease(null, { ...release('0.2.0'), version: '0.2' }), /version must look like/);
-    assert.throws(() => addRelease(null, { ...release('0.2.0'), version: '0.2.0-beta' }), /version must look like/);
-    assert.throws(() => addRelease(null, { ...release('0.2.0'), link: 'http://example.com/a.xpi' }), /must be https/);
-    assert.throws(() => addRelease(null, { ...release('0.2.0'), link: 'not a url' }), /not a URL/);
-    assert.throws(() => addRelease(null, { ...release('0.2.0'), id: '' }), /id is required/);
-    assert.throws(() => addRelease('{nope', release('0.2.0')), /not valid JSON/);
-    assert.throws(() => addRelease('[]', release('0.2.0')), /must be a JSON object/);
-    assert.throws(() => addRelease({ addons: { [ID]: { updates: {} } } }, release('0.2.0')), /must be an array/);
-  });
-
-  test('formatManifest is two-space JSON with a final newline', () => {
-    const text = formatManifest(addRelease(null, release('0.2.0')));
-    assert.ok(text.endsWith('}\n'));
-    assert.ok(text.startsWith('{\n  "addons": {\n    "at-peace@cristianbagrin": {'));
-    assert.deepEqual(JSON.parse(text), addRelease(null, release('0.2.0')));
-  });
-
-  test('version order is numeric', () => {
-    assert.ok(compareUpdateVersions('0.10.0', '0.9.0') > 0);
-    assert.ok(compareUpdateVersions('1.0.0', '0.99.99') > 0);
-    assert.equal(compareUpdateVersions('1.2.3', '1.2.3'), 0);
-  });
-
-  test("the manifest's update_url is the file this tool maintains", () => {
+describe('manifest: updates come from the stores', () => {
+  test('there is no update_url: addons.mozilla.org refuses a listed version that has one', () => {
     const gecko = JSON.parse(read('manifest.json')).browser_specific_settings.gecko;
-    assert.equal(gecko.update_url, UPDATE_URL);
-    assert.equal(UPDATE_URL, 'https://raw.githubusercontent.com/cristianbagrin/atpeaceupdates/main/updates.json');
+    assert.equal(gecko.id, 'at-peace@cristianbagrin');
+    assert.equal(gecko.update_url, undefined);
   });
 
-  test('the CLI hashes the .xpi and can run twice', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'at-peace-um-'));
-    try {
-      const xpi = join(dir, 'at-peace-9.9.9.xpi');
-      const file = join(dir, 'updates.json');
-      writeFileSync(xpi, 'signed bytes');
-      const args = ['tools/update-manifest.mjs', '--file', file, '--xpi', xpi, '--version', '9.9.9'];
-      for (let i = 0; i < 2; i++) {
-        const r = spawnSync(process.execPath, args, { cwd: ROOT, encoding: 'utf8' });
-        assert.equal(r.status, 0, r.stderr);
-      }
-      const m = JSON.parse(readFileSync(file, 'utf8'));
-      assert.equal(m.addons[ID].updates.length, 1);
-      assert.equal(m.addons[ID].updates[0].version, '9.9.9');
-      assert.equal(m.addons[ID].updates[0].update_link, xpiLink('9.9.9'));
-      // sha256("signed bytes")
-      assert.equal(m.addons[ID].updates[0].update_hash, 'sha256:' + execFileSync('node', ['-e', "process.stdout.write(require('node:crypto').createHash('sha256').update('signed bytes').digest('hex'))"], { encoding: 'utf8' }));
-      const bad = spawnSync(process.execPath, ['tools/update-manifest.mjs', '--file', file, '--sha256', 'zz'], { cwd: ROOT, encoding: 'utf8' });
-      assert.notEqual(bad.status, 0);
-      assert.match(bad.stderr, /sha256 must be 64 hex digits/);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
+  test('lint checks the package the way addons.mozilla.org does (not --self-hosted)', () => {
+    const scripts = JSON.parse(read('package.json')).scripts;
+    assert.equal(scripts.lint, 'eslint . && web-ext lint');
+    assert.equal(scripts.sign, undefined);
   });
 });
 
@@ -410,23 +311,24 @@ describe('check-release-setup: tells what a secret holds without showing it', ()
   test('piecesOf splits a secret that holds several values (lines, NAME=value, quotes)', () => {
     assert.deepEqual(piecesOf(`AMO_JWT_ISSUER=${ISSUER}\nAMO_JWT_SECRET="${SECRET}"\n${TOKEN}\n`).map((p) => p.kind), ['mozilla-issuer', 'mozilla-secret', 'github-fine-grained-token']);
     // labels before the value, with or without a space, are dropped; junk that is not a label is kept as unknown
-    assert.deepEqual(piecesOf(`AMO_JWT_ISSUER: ${ISSUER}\nAMO_JWT_SECRET:${SECRET}\nUPDATES_REPO_TOKEN = ${TOKEN}`).map((p) => p.kind), ['mozilla-issuer', 'mozilla-secret', 'github-fine-grained-token']);
+    assert.deepEqual(piecesOf(`AMO_JWT_ISSUER: ${ISSUER}\nAMO_JWT_SECRET:${SECRET}\nOLD_TOKEN = ${TOKEN}`).map((p) => p.kind), ['mozilla-issuer', 'mozilla-secret', 'github-fine-grained-token']);
     assert.deepEqual(piecesOf('JWT issuer: user:1:2 x9!').map((p) => p.kind), ['mozilla-issuer', 'unknown']);
     assert.deepEqual(piecesOf(undefined), []);
     assert.deepEqual(piecesOf('  '), []);
   });
 
   test('resolveCredentials prefers the named secrets and reports where each came from', () => {
-    const named = resolveCredentials({ AMO_JWT_ISSUER: ISSUER, AMO_JWT_SECRET: SECRET, UPDATES_REPO_TOKEN: TOKEN, MOZILLA_GITHUB: `user:1:1 ${'cd'.repeat(32)}` });
-    assert.deepEqual(Object.fromEntries(Object.entries(named.found).map(([k, v]) => [k, v.from])), { issuer: 'AMO_JWT_ISSUER', secret: 'AMO_JWT_SECRET', token: 'UPDATES_REPO_TOKEN' });
+    const named = resolveCredentials({ AMO_JWT_ISSUER: ISSUER, AMO_JWT_SECRET: SECRET, MOZILLA_GITHUB: `user:1:1 ${'cd'.repeat(32)}` });
+    assert.deepEqual(Object.fromEntries(Object.entries(named.found).map(([k, v]) => [k, v.from])), { issuer: 'AMO_JWT_ISSUER', secret: 'AMO_JWT_SECRET' });
     assert.equal(named.found.issuer.value, ISSUER);
     const combined = resolveCredentials({ MOZILLA_GITHUB: `${ISSUER}\n${SECRET}\n${TOKEN}` });
-    assert.deepEqual(Object.values(combined.found).map((v) => v.from), ['MOZILLA_GITHUB', 'MOZILLA_GITHUB', 'MOZILLA_GITHUB']);
+    assert.deepEqual(Object.values(combined.found).map((v) => v.from), ['MOZILLA_GITHUB', 'MOZILLA_GITHUB']);
+    assert.deepEqual(SECRET_NAMES, ['AMO_JWT_ISSUER', 'AMO_JWT_SECRET', 'MOZILLA_GITHUB']);
     assert.deepEqual(combined.report.map((r) => r.name), SECRET_NAMES);
     // the report carries kinds, never values
     assert.ok(!JSON.stringify(combined.report).includes(SECRET));
     const none = resolveCredentials({});
-    assert.deepEqual(none.found, { issuer: null, secret: null, token: null });
+    assert.deepEqual(none.found, { issuer: null, secret: null });
   });
 
   test('amoJwt is an HS256 JWT that expires within Mozilla\'s 5-minute limit', () => {
@@ -438,28 +340,6 @@ describe('check-release-setup: tells what a secret holds without showing it', ()
     assert.ok(claims.exp > claims.iat && claims.exp - claims.iat <= 300);
     assert.ok(claims.jti);
     assert.match(sig, /^[\w-]{43}$/);
-  });
-});
-
-describe('amo-signed-file: reuses the file Mozilla already signed for a version', () => {
-  const HASH = 'ab'.repeat(32);
-  const v = (version, file) => ({ id: 1, version, channel: 'unlisted', file });
-
-  test('finds a signed (public) file and its sha256; v4 `files[0]` works too', () => {
-    const results = [v('0.1.9', { url: 'https://x/old.xpi', status: 'public', hash: `sha256:${'cd'.repeat(32)}` }), v('0.2.0', { url: 'https://x/a.xpi', status: 'public', hash: `sha256:${HASH}` })];
-    assert.deepEqual(findSignedFile(results, '0.2.0'), { state: 'signed', url: 'https://x/a.xpi', sha256: HASH });
-    assert.deepEqual(findSignedFile([{ version: '0.2.0', files: [{ url: 'https://x/b.xpi', status: 'public', hash: 'sha256:' + HASH.toUpperCase() }] }], '0.2.0'), { state: 'signed', url: 'https://x/b.xpi', sha256: HASH });
-  });
-
-  test('a missing version is signed normally; one still in review is not reused', () => {
-    assert.deepEqual(findSignedFile([v('0.1.9', { url: 'u', status: 'public' })], '0.2.0'), { state: 'missing' });
-    assert.deepEqual(findSignedFile([], '0.2.0'), { state: 'missing' });
-    assert.deepEqual(findSignedFile([v('0.2.0', { url: 'u', status: 'unreviewed' })], '0.2.0'), { state: 'unsigned', status: 'unreviewed' });
-    assert.deepEqual(findSignedFile([v('0.2.0', null)], '0.2.0'), { state: 'unsigned', status: 'no file' });
-  });
-
-  test('the version list asks for unlisted versions of the add-on by its id', () => {
-    assert.equal(versionsUrl('at-peace@cristianbagrin'), 'https://addons.mozilla.org/api/v5/addons/addon/at-peace%40cristianbagrin/versions/?filter=all_with_unlisted&page_size=50');
   });
 });
 
@@ -504,7 +384,7 @@ describe('release: guards in the repository', () => {
     for (const cmd of ['npm ci', 'npm run lint', 'npm test', 'npm run verify:package', 'npm run build:listed', 'npm run build:chrome']) assert.ok(rel.includes(cmd), cmd);
     for (const secret of ['AMO_JWT_ISSUER', 'AMO_JWT_SECRET', 'MOZILLA_GITHUB', 'CWS_SERVICE_ACCOUNT', 'CWS_PUBLISHER_ID', 'CWS_EXTENSION_ID']) assert.ok(rel.includes(`secrets.${secret}`), secret);
     assert.match(rel, /--channel listed --amo-metadata/);
-    assert.ok(rel.includes('check-release-setup.mjs --mozilla-only --export'));
+    assert.ok(rel.includes('check-release-setup.mjs --export'));
     assert.ok(rel.includes('tools/cws-publish.mjs'));
     assert.match(rel, /cancel-in-progress: false/);
     const at = (text) => rel.indexOf(`name: ${text}`);

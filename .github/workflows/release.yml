@@ -79,7 +79,7 @@ jobs:
         id: amo
         if: steps.v.outputs.skip != 'true' && inputs.store != 'chrome' && (env.AMO_JWT_ISSUER != '' || env.MOZILLA_GITHUB != '')
         run: |
-          node tools/check-release-setup.mjs --mozilla-only --export
+          node tools/check-release-setup.mjs --export
           echo "ok=true" >> "$GITHUB_OUTPUT"
 
       - name: addons.mozilla.org

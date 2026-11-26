@@ -17,7 +17,7 @@ export default {
     'site',
     'site/**',
     '*.md',
-    // Not needed by Mozilla for a self-distributed (unlisted) add-on.
+    // Kept in the repository; the store listings state the licence.
     'LICENSE',
     // `web-ext sign` builds into a temp folder, so it would otherwise pack this (empty) folder too.
     'web-ext-artifacts',

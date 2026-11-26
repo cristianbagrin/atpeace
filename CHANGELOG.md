@@ -8,6 +8,8 @@ version (see [docs/RELEASING.md](docs/RELEASING.md)).
 
 ## Unreleased
 
+- Firefox gets At Peace updates only from addons.mozilla.org now. The old download location for early test versions is gone.
+
 ## 0.5.0 — 2026-11-17
 
 - New: Hide movies for sale (Settings → All of YouTube → Promotions). Hides YouTube's "Buy or rent" movie rows and cards, like the movie row at the top of some searches. The Gentle, Focused and Deep work presets include it.

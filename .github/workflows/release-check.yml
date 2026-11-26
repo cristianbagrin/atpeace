@@ -1,7 +1,7 @@
 name: Release setup check
 
 # Checks the secrets a release needs (docs/RELEASING.md, one-time setup) without signing anything:
-# asks Mozilla whether the API credentials are accepted and checks the token can push to the updates repo.
+# asks Mozilla whether the API credentials are accepted.
 # Runs when this check changes, or by hand (Actions, Release setup check, Run workflow).
 on:
   workflow_dispatch:
@@ -31,6 +31,5 @@ jobs:
         env:
           AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
           AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
-          UPDATES_REPO_TOKEN: ${{ secrets.UPDATES_REPO_TOKEN }}
           MOZILLA_GITHUB: ${{ secrets.MOZILLA_GITHUB }}
         run: node tools/check-release-setup.mjs
