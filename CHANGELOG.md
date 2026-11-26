@@ -8,6 +8,8 @@ version (see [docs/RELEASING.md](docs/RELEASING.md)).
 
 ## Unreleased
 
+## 0.5.1 — 2026-11-26
+
 - Firefox gets At Peace updates only from addons.mozilla.org now. The old download location for early test versions is gone.
 
 ## 0.5.0 — 2026-11-17
