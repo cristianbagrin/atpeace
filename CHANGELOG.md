@@ -8,6 +8,8 @@ version (see [docs/RELEASING.md](docs/RELEASING.md)).
 
 ## Unreleased
 
+- Sign in on your account page: Sign in in Settings opens account.cristianbagrin.com, where your password manager fills in your email and password, and At Peace signs in when you press the button there. Both show the same four-letter code. At Peace never sees your password.
+
 ## 0.5.1 — 2026-11-26
 
 - Firefox gets At Peace updates only from addons.mozilla.org now. The old download location for early test versions is gone.

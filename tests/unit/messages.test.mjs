@@ -37,6 +37,7 @@ describe('AP.msg.TYPES', () => {
       'ONBOARDING_DONE',
       'ACCOUNT_STATUS',
       'ACCOUNT_SIGN_IN',
+      'ACCOUNT_LINK_CLAIM',
       'ACCOUNT_SIGN_OUT',
       'ACCOUNT_FORGOT',
       'ACCOUNT_SYNC',

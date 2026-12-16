@@ -116,15 +116,33 @@
   /** Sign in (or create the account), then merge: the account's copy wins where it has one. */
   async function signIn({ email, password, create } = {}) {
     try {
-      const res = await call(create ? 'signup' : 'login', { email: String(email ?? ''), password: String(password ?? '') });
-      const dirty = {};
-      for (const k of SYNCED) dirty[k] = 1;
-      await api.storage.local.set({ account: { email: res.email, token: res.token, seq: 0 }, 'account:dirty': dirty });
+      await adopt(await call(create ? 'signup' : 'login', { email: String(email ?? ''), password: String(password ?? '') }));
     } catch (err) {
       return { ...(await status()), ok: false, error: err.message };
     }
     await now();
     return status();
+  }
+
+  /** Signing in on the account site (Settings opens account.cristianbagrin.com/#link=ap.ID, where password managers
+   *  fill the form; none can inside an extension's page): asked every few seconds with the secret behind ID until the
+   *  page approves it, then a session of this browser's own. */
+  async function linkClaim({ verifier } = {}) {
+    try {
+      const res = await call('link/claim', { app: APP, verifier: String(verifier ?? '') });
+      if (res.waiting || !res.token) return { ...(await status()), waiting: true };
+      await adopt(res);
+    } catch (err) {
+      return { ...(await status()), ok: false, error: err.message };
+    }
+    await now();
+    return status();
+  }
+
+  async function adopt(res) {
+    const dirty = {};
+    for (const k of SYNCED) dirty[k] = 1;
+    await api.storage.local.set({ account: { email: res.email, token: res.token, seq: 0 }, 'account:dirty': dirty });
   }
 
   async function signOut() {
@@ -226,5 +244,5 @@
     .then(({ acct, dirty }) => (acct?.token && (Object.keys(dirty).length || bg.clock.now() - (acct.at ?? 0) > 15 * 60_000) ? now() : undefined))
     .catch(() => {});
 
-  bg.account = { status, signIn, signOut, forgot, now, travel, onStorage, onAlarm, API, APP };
+  bg.account = { status, signIn, linkClaim, signOut, forgot, now, travel, onStorage, onAlarm, API, APP };
 })();

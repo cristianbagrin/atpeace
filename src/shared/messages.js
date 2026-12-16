@@ -26,6 +26,7 @@
     ONBOARDING_DONE: 'ONBOARDING_DONE', // {} → meta.onboarded = true (only the background writes meta)
     ACCOUNT_STATUS: 'ACCOUNT_STATUS', // {} → { email, signedIn, at, error, held, pending } (src/background/account.js)
     ACCOUNT_SIGN_IN: 'ACCOUNT_SIGN_IN', // { email, password, create } → status, or { ok: false, error }
+    ACCOUNT_LINK_CLAIM: 'ACCOUNT_LINK_CLAIM', // { verifier } → status, { waiting: true } until the account site approves, or { ok: false, error }
     ACCOUNT_SIGN_OUT: 'ACCOUNT_SIGN_OUT', // {} → status
     ACCOUNT_FORGOT: 'ACCOUNT_FORGOT', // { email } → { ok } or { ok: false, error }
     ACCOUNT_SYNC: 'ACCOUNT_SYNC', // {} → status after a sync
