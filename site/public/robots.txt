@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://atpeace.cristianbagrin.com/sitemap.xml
