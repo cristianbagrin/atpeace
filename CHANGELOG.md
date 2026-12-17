@@ -8,6 +8,12 @@ version (see [docs/RELEASING.md](docs/RELEASING.md)).
 
 ## Unreleased
 
+## 0.6.0 — 2026-12-17
+
+- New: Hide product popups (Settings → Player). Hides the things to buy that YouTube now pops up over videos, with their View button and menu. The Gentle, Focused and Deep work presets include it.
+- New: Card size for "Show results as a grid" (Settings → Search results): Small, Medium, Large (up to 3 in a row, like the home page) or Huge.
+- Fixed: "Hide Premium and Music promotions" now also hides the "Listen in the background with YouTube Premium" row on the home page, which kept coming back after YouTube's own "Not interested".
+
 ## 0.5.2 — 2026-12-16
 
 - Sign in on your account page: Sign in in Settings opens account.cristianbagrin.com, where your password manager fills in your email and password, and At Peace signs in when you press the button there. Both show the same four-letter code. At Peace never sees your password.

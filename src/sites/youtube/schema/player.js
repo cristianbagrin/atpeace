@@ -60,6 +60,28 @@
       since: '0.1.0',
     },
 
+    {
+      id: 'yt.player.hideProductPopups',
+      group: 'Suggestions in the player',
+      label: 'Hide product popups',
+      description: 'Things to buy that pop up over the video.',
+      type: 'toggle',
+      default: false,
+      tags: ['ads', 'player'],
+      // The "featured product" card over the bottom left of the picture (title, store, View, ⋮) and the
+      // shopping row YouTube shows above the progress bar; observed live on 2026-12-17 (signed in).
+      // Not an ad slot: hiding it does not trip YouTube's ad-blocker wall.
+      hide: [
+        '.ytp-featured-product',
+        '.ytp-timely-shelf-overlay',
+        '.ytp-suggested-action',
+        'yt-shopping-timely-shelf-content-view-model',
+        'yt-overlay-product-sticker',
+        '.ytp-cards-button:has(.ytp-cards-button-icon-shopping)',
+      ],
+      since: '0.6.0',
+    },
+
     // ---- Labels over the picture ---------------------------------------------------------------
     {
       id: 'yt.player.hideWatermark',

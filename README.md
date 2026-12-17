@@ -1,13 +1,14 @@
 # At Peace
 
-A calm, intentional YouTube. At Peace is a Firefox / Zen Browser extension that lets you hide the parts
+A calm, intentional YouTube. At Peace is a Firefox, Zen and Chrome extension that lets you hide the parts
 of YouTube you don't want to see and puts a little friction (a breath, a timer, a schedule) between you
 and the feed.
 
 Everything runs on your computer: no analytics, no remote code. An optional account (Settings → Account) keeps your settings and presets in step across browsers; without it, nothing is sent anywhere.
 See [PRIVACY.md](PRIVACY.md).
 
-At Peace works on desktop `www.youtube.com`, in Firefox and Zen 140 or newer.
+At Peace works on desktop `www.youtube.com`, in Firefox and Zen 140 or newer, and in Chrome (and Edge, Brave, Opera, Vivaldi) from the
+[Chrome Web Store](https://chromewebstore.google.com/detail/at-peace/ejplinicdjdifcdagflblibbeldpfoig).
 
 ## What it does
 
