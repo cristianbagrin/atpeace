@@ -1,7 +1,9 @@
 // The At Peace website: https://atpeace.cristianbagrin.com
-//   public/    the pages, served as they are (index, privacy, 404)
-//   worker.js  /chrome and /firefox (the store links; the Chrome on/off switch is at its top) and the headers
-// Deploy from the repo root: `npm run site:deploy` (= npx wrangler deploy -c site/wrangler.jsonc).
+//   public/       the pages, served as they are (index, privacy, 404), plus edit.js (Chris's editor; 404 to anyone else)
+//   worker.js     /chrome and /firefox (the store links; the Chrome on/off switch is at its top), the headers, and /edit
+//   copy.json     the words /edit may change (written by annotate.py: run `python3 site/annotate.py` after changing a page)
+// Deploys by itself when main changes under site/ (.github/workflows/site.yml). By hand, from the repo root:
+// `npm run site:deploy` (= npx wrangler deploy -c site/wrangler.jsonc).
 {
   "name": "atpeace",
   "main": "worker.js",
@@ -15,5 +17,13 @@
   "routes": [
     { "pattern": "atpeace.cristianbagrin.com", "custom_domain": true }
   ],
-  "workers_dev": false
+  "workers_dev": false,
+  // Chris's edits (KV "copy") and the last 30 saves ("copy-history"). No id: wrangler creates the namespace on the
+  // first deploy and keeps using it.
+  "kv_namespaces": [ { "binding": "COPY" } ],
+  // His editor session: tickets from his account page are redeemed, and sessions checked, by the account service.
+  "services": [ { "binding": "ACCOUNTS", "service": "chinesebrain", "entrypoint": "Editors" } ],
+  // Saves: 10 a minute from one address (namespace ids are unique numbers in the Cloudflare account; 1001 and 1002
+  // are cristianbagrin.com's and the work site's).
+  "ratelimits": [ { "name": "EDIT_LIMIT", "namespace_id": "1003", "simple": { "limit": 10, "period": 60 } } ]
 }

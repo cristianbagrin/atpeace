@@ -18,3 +18,11 @@ characters (Mozilla's limit; `tools/amo-metadata.mjs` checks).
 
 - Chrome: `npm run build:chrome`, unzip, then start Chrome with `--headless=new --enable-unsafe-extension-debugging --remote-debugging-port=<port>` and load it over CDP with `Extensions.loadUnpacked`.
 - Firefox/Zen: start it headless with `--remote-debugging-port` and drive it over WebDriver BiDi (`webExtension.install`). Pin the extension's UUID in the profile's `user.js` (`extensions.webextensions.uuids`). Call `browsingContext.activate` on the YouTube tab first, or the welcome tab keeps focus and the page never scrolls or loads comments.
+
+## The website (atpeace.cristianbagrin.com, `site/`)
+
+- Deploys by itself when `main` changes under `site/` (`.github/workflows/site.yml`); no new version needed.
+- Chris changes its words himself at `/edit`, opened from his account page ("Edit the words" → At Peace), as on
+  cristianbagrin.com. His edits live in the Worker's KV and are put into each page as it's served (`site/worker.js`).
+  To anyone else `/edit`, `/edit.js` and the copy API are the plain 404. After changing or adding a page by hand, run
+  `python3 site/annotate.py` (names new text for the editor and writes `site/copy.json`; never rename existing names).

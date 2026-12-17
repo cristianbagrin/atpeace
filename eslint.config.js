@@ -102,7 +102,7 @@ export default [
   },
   {
     files: ['site/worker.js'],
-    languageOptions: { ecmaVersion: 2022, sourceType: 'module', globals: { ...globals.serviceworker, HTMLRewriter: 'readonly' } },
+    languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: { ...globals.serviceworker, HTMLRewriter: 'readonly' } },
   },
 
   // Browser-driven tests pass functions to page.evaluate / executeScript; those run in the
