@@ -14,8 +14,9 @@ Settings, then **Account**, lets you sign in with the same account as Chris's ot
 first, because signing in sends data (`authenticationInfo`, `personallyIdentifyingInfo` in the manifest).
 If you sign in:
 
-- Your **email** and **password** go to account.cristianbagrin.com to sign you in. The server keeps a
-  salted PBKDF2 hash of the password, never the password itself.
+- You sign in on account.cristianbagrin.com itself (At Peace opens it in a tab), so At Peace never sees your
+  password. When you approve there, At Peace gets a session of its own and your **email**. The server keeps a salted
+  PBKDF2 hash of the password, never the password itself.
 - Your **settings** and **presets you saved** are stored with your account and sent to your other signed-in
   browsers. The **settings lock** is never sent, and neither are usage stats or run state.
 - While the settings lock holds, changes from your other browsers wait until you unlock.

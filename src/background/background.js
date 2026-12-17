@@ -135,6 +135,7 @@
     // The account: only our own pages may sign in or out (src/background/account.js).
     [T.ACCOUNT_STATUS]: (_p, sender) => (fromExtensionPage(sender) ? bg.account.status() : { ok: false, error: 'not-allowed' }),
     [T.ACCOUNT_SIGN_IN]: (p, sender) => (fromExtensionPage(sender) ? bg.account.signIn(p) : { ok: false, error: 'not-allowed' }),
+    [T.ACCOUNT_LINK_CLAIM]: (p, sender) => (fromExtensionPage(sender) ? bg.account.linkClaim(p) : { ok: false, error: 'not-allowed' }),
     [T.ACCOUNT_SIGN_OUT]: (_p, sender) => (fromExtensionPage(sender) ? bg.account.signOut() : { ok: false, error: 'not-allowed' }),
     [T.ACCOUNT_FORGOT]: (p, sender) => (fromExtensionPage(sender) ? bg.account.forgot(p) : { ok: false, error: 'not-allowed' }),
     [T.ACCOUNT_SYNC]: async (_p, sender) => (fromExtensionPage(sender) ? (await bg.account.now(), bg.account.status()) : { ok: false, error: 'not-allowed' }),
