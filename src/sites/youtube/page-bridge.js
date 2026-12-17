@@ -19,7 +19,8 @@
 //      data-at-peace-entry   guide + mini-guide entries (iconType / endpoint of `entry.data`)
 //      data-at-peace-tab     channel tabs (URL suffix of the page data's tab list, matched to the DOM tab)
 //      data-at-peace-action  buttons under the video (view-model / renderer data of the action menu)
-//      data-at-peace-shelf   the rows of a channel's Home tab (what the row holds: item kinds, endpoint, badges)
+//      data-at-peace-shelf   the rows of a channel's Home tab (what the row holds: item kinds, endpoint, badges),
+//                            and `premium` on home-feed sections that advertise YouTube Premium
 //      data-at-peace-channel-action  the buttons in a channel's header (join, subscribe, store, community)
 //    Tagging is OFF until the isolated side sends `setTags(true)` (it does while a setting that needs
 //    tags is on) and is switched off, tags removed, when none is. Re-tagged on yt-navigate-finish,
@@ -426,6 +427,24 @@
     return null;
   }
 
+  /**
+   * Is this home-page section YouTube advertising Premium (the "Listen in the background with YouTube Premium" row of
+   * videos with its "Get YouTube Premium" button)? From its data only: a link to the Premium page (`/premium`,
+   * `/musicpremium`) or its browse id (`SPunlimited`, `SPmusicpremium`), never the title.
+   * @param {any} data the section's `.data`
+   * @returns {boolean}
+   */
+  function isPremiumPromo(data) {
+    if (!data || typeof data !== 'object') return false;
+    let text;
+    try {
+      text = JSON.stringify(data);
+    } catch {
+      return false;
+    }
+    return /"browseId":"SP(?:unlimited|musicpremium)"|"url":"(?:https:\/\/www\.youtube\.com)?\/(?:music)?premium(?:[?/"])/.test(text);
+  }
+
   // ============================================================================================
   // Runtime
   // ============================================================================================
@@ -668,6 +687,20 @@
     }
   }
 
+  /** Sections of the home feed that advertise Premium: tagged `premium` (the home page's only use of the attribute). */
+  function tagPromos() {
+    for (const section of document.querySelectorAll('ytd-browse[page-subtype="home"] ytd-rich-section-renderer')) {
+      const data = readData(section);
+      if (!data || seenShelves.get(section) === data) continue;
+      seenShelves.set(section, data);
+      if (isPremiumPromo(data)) {
+        if (section.getAttribute(ATTR_SHELF) !== 'premium') section.setAttribute(ATTR_SHELF, 'premium');
+      } else if (section.hasAttribute(ATTR_SHELF)) {
+        section.removeAttribute(ATTR_SHELF);
+      }
+    }
+  }
+
   /** Header buttons of a channel: tagged on the wrapper that takes up the room, so hiding it closes the gap. */
   function tagChannelActions() {
     for (const browse of document.querySelectorAll('ytd-browse[page-subtype="channels"]')) {
@@ -691,7 +724,7 @@
 
   function scanNow() {
     if (!tagging) return;
-    for (const fn of [tagEntries, tagTabs, tagActions, tagShelves, tagChannelActions]) {
+    for (const fn of [tagEntries, tagTabs, tagActions, tagShelves, tagPromos, tagChannelActions]) {
       try {
         fn();
       } catch (err) {
@@ -758,6 +791,6 @@
   // ---- test hook -------------------------------------------------------------------------------------
   // Only when a test (or the page, which gains nothing: these are pure functions) sets the flag first.
   if (window.__atPeaceBridgeTest && typeof window.__atPeaceBridgeTest === 'object') {
-    window.__atPeaceBridgeTest.exports = { entryName, entryFromUrl, tabFromUrl, tabsFromPageData, matchTabs, actionName, shelfType, channelActionName, ICON_ENTRIES };
+    window.__atPeaceBridgeTest.exports = { entryName, entryFromUrl, tabFromUrl, tabsFromPageData, matchTabs, actionName, shelfType, isPremiumPromo, channelActionName, ICON_ENTRIES };
   }
 })();

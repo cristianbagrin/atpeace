@@ -5,7 +5,7 @@
 //
 // The Chrome listing lives only here. Set CHROME to false and every page drops its Chrome button
 // (the HTML is rewritten on the way out), and /chrome sends people home.
-const CHROME = false; // true once the Chrome Web Store approves At Peace
+const CHROME = true; // the Chrome Web Store listing is live (approved, 0.5.2 on 2026-12-17)
 const CHROME_STORE = 'https://chromewebstore.google.com/detail/at-peace/ejplinicdjdifcdagflblibbeldpfoig';
 const FIREFOX_STORE = 'https://addons.mozilla.org/firefox/addon/atpeace/';
 
