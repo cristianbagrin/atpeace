@@ -415,6 +415,18 @@ describe('page bridge: channel Home rows and header buttons (Phase 7b; data capt
     assert.equal(b.shelfType('ytd-shelf-renderer', row('/playlist?list=PLxyz')), 'series');
   });
 
+  test('the home feed\'s Premium row is told by its link to the Premium page, never by its title', () => {
+    const shelf = (button) => ({ content: { richShelfRenderer: { title: { runs: [{ text: 'Listen in the background' }] }, button, contents: [{ richItemRenderer: { content: { videoRenderer: { navigationEndpoint: { commandMetadata: { webCommandMetadata: { url: '/watch?v=abc' } } } } } } }] } } });
+    const link = (url, browseId) => ({ buttonRenderer: { navigationEndpoint: { commandMetadata: { webCommandMetadata: { url } }, browseEndpoint: { browseId } } } });
+    assert.equal(b.isPremiumPromo(shelf(link('/premium?ybp=abc', 'SPunlimited'))), true);
+    assert.equal(b.isPremiumPromo(shelf(link('https://www.youtube.com/premium', ''))), true);
+    assert.equal(b.isPremiumPromo(shelf(link('/musicpremium', ''))), true);
+    assert.equal(b.isPremiumPromo(shelf({ buttonRenderer: { navigationEndpoint: { browseEndpoint: { browseId: 'SPunlimited' } } } })), true);
+    assert.equal(b.isPremiumPromo(shelf(link('/feed/trending', 'FEtrending'))), false);
+    assert.equal(b.isPremiumPromo(shelf(link('/premiumcars', ''))), false);
+    assert.equal(b.isPremiumPromo(null), false);
+  });
+
   test('a Playlists row holds playlists and courses side by side (seen live on Linus Tech Tips): still one type', () => {
     const items = ['LOCKUP_CONTENT_TYPE_PLAYLIST', 'LOCKUP_CONTENT_TYPE_COURSE', 'LOCKUP_CONTENT_TYPE_PLAYLIST'].map((contentType) => ({ lockupViewModel: { contentType } }));
     assert.equal(b.shelfType('ytd-shelf-renderer', { endpoint: { commandMetadata: { webCommandMetadata: { url: '/@x/playlists?view=1&sort=dd&shelf_id=11' } } }, content: { horizontalListRenderer: { items } } }), 'playlists');

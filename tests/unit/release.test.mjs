@@ -346,8 +346,10 @@ describe('check-release-setup: tells what a secret holds without showing it', ()
 describe('release: guards in the repository', () => {
   const workflows = readdirSync(join(ROOT, '.github', 'workflows')).filter((f) => f.endsWith('.yml'));
 
-  test('the three workflows exist', () => {
-    assert.deepEqual(workflows.sort(), ['ci.yml', 'release-check.yml', 'release.yml']);
+  test('the four workflows exist (site.yml deploys the website, never the add-on)', () => {
+    assert.deepEqual(workflows.sort(), ['ci.yml', 'release-check.yml', 'release.yml', 'site.yml']);
+    const site = read('.github/workflows/site.yml');
+    assert.ok(!/web-ext|cws-publish|git push/.test(site), 'the website workflow never publishes the add-on');
   });
 
   test('release-check.yml: by hand or when it changes; read-only; runs the setup check', () => {

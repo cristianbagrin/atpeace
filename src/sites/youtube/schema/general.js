@@ -308,6 +308,10 @@
         'ytd-guide-entry-renderer:has(> a#endpoint[href="/premium"])',
         'ytd-mini-guide-entry-renderer:has(a#endpoint[href="/premium"])',
         '.ytp-quality-menu .ytp-menuitem:has(.ytp-premium-label)',
+        // The home feed's "Listen in the background with YouTube Premium" row (videos plus a "Get YouTube Premium"
+        // button), which comes back after YouTube's own "Not interested": told by its link to the Premium page.
+        'ytd-browse[page-subtype="home"] ytd-rich-section-renderer[data-at-peace-shelf="premium"]',
+        'ytd-browse[page-subtype="home"] ytd-rich-section-renderer:has(ytd-rich-shelf-renderer :is(a[href^="/premium"], a[href^="/musicpremium"], a[href^="https://www.youtube.com/premium"]))',
       ],
       since: '0.1.0',
     },

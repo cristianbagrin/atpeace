@@ -13,9 +13,9 @@ const EXPECTED = {
   guide: ['hideAll', 'hideMini', 'hideHome', 'hideShorts', 'hideSubscriptionsEntry', 'hideYouEntry', 'hideHistory', 'hidePlaylists', 'hideYourVideos', 'hideWatchLater', 'hideLiked', 'hideDownloads', 'hideCourses', 'hideSubscriptionsSection', 'hideExploreSection', 'hideMoreFromYouTube', 'hideSettingsSection', 'hideFooter', 'hideSignInPromo'],
   home: ['feedMode', 'redirectUrl', 'hideChips', 'hideShortsShelf', 'hideNewsShelf', 'hidePostsShelf', 'hideOtherShelves', 'disableInfiniteScroll', 'hideFeedNudge'],
   watch: ['hideRelated', 'hideRelatedShorts', 'hideRelatedChips', 'hideLiveChat', 'hideShoppingShelf', 'hideMerch', 'hideTickets', 'hideFundraiser', 'hideHashtags', 'hideOwnerAvatar', 'hideSubscriberCount', 'hideSubscribe', 'hideJoinButton', 'hideLikeCounts', 'hideLikeButtons', 'hideShare', 'hideDownload', 'hideClip', 'hideThanks', 'hideSave', 'hideAsk', 'hideAnimatedButton', 'hideMoreActions', 'hideViewCount', 'hideUploadDate', 'hideDescription', 'hideAISummary', 'hideChapters', 'hideDescriptionExtras', 'hideInfoPanels', 'hideAmbientMode', 'disableAutoplay', 'noAutoStart', 'playlistAutoStart', 'autoTheater', 'defaultSpeed', 'dismissStillWatching'],
-  player: ['hideEndscreenCards', 'hideEndscreenWall', 'hideInfoCards', 'hidePauseOverlay', 'hideWatermark', 'hidePaidPromotion', 'hideAutoplayToggle', 'hideNextButton', 'hideMiniplayerButton', 'hideCastButton', 'hideSubtitlesButton', 'hideChapterTitle', 'hideProgressPreviews'],
+  player: ['hideEndscreenCards', 'hideEndscreenWall', 'hideInfoCards', 'hidePauseOverlay', 'hideProductPopups', 'hideWatermark', 'hidePaidPromotion', 'hideAutoplayToggle', 'hideNextButton', 'hideMiniplayerButton', 'hideCastButton', 'hideSubtitlesButton', 'hideChapterTitle', 'hideProgressPreviews'],
   comments: ['hideAll', 'hideTeaser', 'hideCount', 'hideAvatars', 'hideLikeCounts', 'hideReplies', 'hideCreatorHearts'],
-  search: ['gridLayout', 'hideShorts', 'hideShelves', 'hideRelatedSearches', 'hideAISummary', 'hideChannelResults', 'hideSnippets', 'hideFilterChips'],
+  search: ['gridLayout', 'gridSize', 'hideShorts', 'hideShelves', 'hideRelatedSearches', 'hideAISummary', 'hideChannelResults', 'hideSnippets', 'hideFilterChips'],
   shorts: ['mode', 'hideComments', 'hideLikeCounts', 'hideRemix', 'hideSubscribe'],
   subs: ['hideShorts', 'hidePosts', 'hideLive', 'hideUpcoming', 'hideWatched'],
   channel: ['openVideosTab', 'hideTrailer', 'hideHomeShelves', 'hideRowShorts', 'hideRowPosts', 'hideRowMembers', 'hideRowLive', 'hideRowPopular', 'hideRowPlaylists', 'hideRowChannels', 'hideBanner', 'hideHeaderButtons', 'hideLinks', 'hideAwards', 'hideJoinButton', 'hideSubscriberCount', 'hideShortsTab', 'hideLiveTab', 'hidePodcastsTab', 'hidePlaylistsTab', 'hidePostsTab', 'hideStoreTab', 'hideShowsTab', 'hideCoursesTab', 'hideMembersTab', 'hideReleasesTab'],
@@ -32,7 +32,7 @@ const BRIDGE = {
   'data-at-peace-tab': ['home', 'videos', 'shorts', 'streams', 'podcasts', 'playlists', 'posts', 'store', 'courses', 'releases', 'shows', 'members'],
   'data-at-peace-action': ['like', 'share', 'download', 'clip', 'thanks', 'save', 'ask', 'more', 'join'],
   // Phase 7b: the rows of a channel's Home tab (by what they hold) and its header buttons.
-  'data-at-peace-shelf': ['shorts', 'posts', 'channels', 'playlists', 'members', 'live', 'popular', 'videos', 'series', 'podcasts'],
+  'data-at-peace-shelf': ['shorts', 'posts', 'channels', 'playlists', 'members', 'live', 'popular', 'videos', 'series', 'podcasts', 'premium'],
   'data-at-peace-channel-action': ['join', 'subscribe', 'store', 'community'],
 };
 
@@ -158,7 +158,7 @@ describe('catalog shape', () => {
     assert.deepEqual(S.byTag('shorts').filter((d) => d.type === 'select').map((d) => d.id), ['yt.shorts.mode']);
     assert.ok(S.byTag('ads').length >= 1 && S.byTag('ai').length >= 4);
     // Nothing hides ad slots: CSS-hidden ones trip YouTube's ad-blocker wall (schema/general.js). Promotions are fine.
-    assert.deepEqual(S.byTag('ads').map((d) => d.id), ['yt.general.hidePremiumUpsells', 'yt.general.hideMoviesForSale']);
+    assert.deepEqual(S.byTag('ads').map((d) => d.id), ['yt.general.hidePremiumUpsells', 'yt.general.hideMoviesForSale', 'yt.player.hideProductPopups']);
   });
 
   test('every preset id (Gentle, Focused, Deep work) resolves against this catalog', () => {

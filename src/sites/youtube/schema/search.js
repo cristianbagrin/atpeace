@@ -36,6 +36,11 @@
     `:scope-on ${LOCKUP} .ytLockupMetadataViewModelTitle { font-size: 1.6rem !important; line-height: 2.2rem !important; }`,
   ];
 
+  // Card size: the most cards a row may hold. The smallest a column may be is whichever is larger, 300px (as Small) or the width
+  // that fits N cards, so a wide window never gets more than N and a narrow one gets fewer.
+  const GAP = 16;
+  const columns = (n) => [`:scope-on ${LISTS} { grid-template-columns: repeat(auto-fill, minmax(min(100%, max(300px, calc((100% - ${(n - 1) * GAP}px) / ${n}))), 1fr)) !important; }`];
+
   AP.schema.define('yt.search', [
     {
       id: 'yt.search.gridLayout',
@@ -47,6 +52,29 @@
       page: 'search',
       rules: GRID_RULES,
       since: '0.3.0',
+    },
+    {
+      id: 'yt.search.gridSize',
+      group: 'Layout',
+      label: 'Card size',
+      description: 'Bigger cards, fewer in a row.',
+      type: 'select',
+      default: 'default',
+      options: [
+        { value: 'default', label: 'Small (as many as fit)', short: 'Small' },
+        { value: 'medium', label: 'Medium (up to 4 in a row)', short: 'Medium' },
+        { value: 'large', label: 'Large (up to 3 in a row, like the home page)', short: 'Large' },
+        { value: 'huge', label: 'Huge (up to 2 in a row)', short: 'Huge' },
+      ],
+      requires: 'yt.search.gridLayout',
+      page: 'search',
+      // Only `grid-template-columns`: without "Show results as a grid" the list is not a grid and these do nothing.
+      variants: {
+        medium: { rules: columns(4) },
+        large: { rules: columns(3) },
+        huge: { rules: columns(2) },
+      },
+      since: '0.6.0',
     },
     {
       id: 'yt.search.hideShorts',
