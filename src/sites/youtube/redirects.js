@@ -62,6 +62,7 @@
   /** @returns {URL|null} the parsed URL when it is a youtube.com / www / m page, else null */
   function parse(url) {
     if (typeof url !== 'string' && !(url && typeof url.href === 'string')) return null;
+    if (typeof url === 'string' && url.trim() === '') return null; // no address: resolved against ORIGIN it would read as the home page
     let parsed;
     try {
       parsed = new URL(typeof url === 'string' ? url : url.href, ORIGIN);

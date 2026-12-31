@@ -150,6 +150,10 @@ describe('channel root -> Videos tab', () => {
     assert.equal(rewrite('/@mkbhd', S()), null);
   });
 
+  test('an empty address is not the home page (YouTube\'s Pin button is a link without one)', () => {
+    for (const url of ['', ' ']) assert.equal(R.rewrite(url, S({ 'yt.home.feedMode': 'watchLater' })), null);
+  });
+
   test('no foreign hosts, no junk input', () => {
     for (const url of ['https://example.com/@mkbhd', 'https://music.youtube.com/@mkbhd', 'https://www.youtube.com.evil.example/@mkbhd', 'ftp://youtube.com/@mkbhd', '', null, undefined, 42, {}]) {
       assert.equal(rewrite(url, settings), null, String(url));

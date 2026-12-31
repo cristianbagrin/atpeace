@@ -164,12 +164,19 @@
 
   // ---- redirector ---------------------------------------------------------------------------------------------
 
-  /** The first <a href> on the event's path (shadow DOM included), or null. */
+  /**
+   * The link the event's path goes through (shadow DOM included), or null when there is none or it
+   * leads nowhere. YouTube draws many buttons as links without an address (Pin and Remove in a comment's
+   * menu are `<a class="yt-simple-endpoint">` with no href, whose `.href` is ''), and others with
+   * href="" or "#…": pressing those is an action on this page, never a visit to another one.
+   */
   function anchorOf(event) {
     const path = event.composedPath?.() ?? [];
     for (let i = 0; i < path.length && i < 14; i++) {
       const node = path[i];
-      if (node?.localName === 'a' && typeof node.href === 'string') return node;
+      if (node?.localName !== 'a' || typeof node.href !== 'string') continue;
+      const href = (node.getAttribute('href') ?? '').trim();
+      return href === '' || href.startsWith('#') ? null : node;
     }
     return null;
   }
