@@ -8,6 +8,8 @@ version (see [docs/RELEASING.md](docs/RELEASING.md)).
 
 ## Unreleased
 
+## 0.6.1 — 2026-12-31
+
 - Fixed: with the home page set to open another page (like Watch later), pressing Pin or Remove on a comment on your own video took you there instead. Now those buttons just do their job. The same goes for buttons on a channel's Home tab, which could jump to Videos.
 
 ## 0.6.0 — 2026-12-17
